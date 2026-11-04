@@ -26,36 +26,90 @@ add_action( 'add_meta_boxes', 'trekways_fd_meta_box' );
 function trekways_fd_meta_box_render( $post ) {
 	wp_nonce_field( 'trekways_save_departures', 'trekways_fd_nonce' );
 	$rows = get_post_meta( $post->ID, '_trip_departures', true );
-	$rows = is_array( $rows ) ? $rows : array();
-	for ( $i = 0; $i < 3; $i++ ) {
-		$rows[] = array();
+	$rows = is_array( $rows ) ? array_values( $rows ) : array();
+	if ( ! $rows ) {
+		$rows[] = array(); // One empty row to start with.
 	}
 	$cols = array(
 		'date'   => array( __( 'Start date', 'trekways' ), 'date' ),
 		'price'  => array( __( 'Price USD', 'trekways' ), 'number' ),
 		'was'    => array( __( 'Old price', 'trekways' ), 'number' ),
-		'seats'  => array( __( 'Seats', 'trekways' ), 'number' ),
-		'booked' => array( __( 'Booked', 'trekways' ), 'number' ),
+		'seats'  => array( __( 'Total seats', 'trekways' ), 'number' ),
+		'booked' => array( __( 'Already booked', 'trekways' ), 'number' ),
 		'min'    => array( __( 'Min. group', 'trekways' ), 'number' ),
 	);
-	echo '<p class="description">' . esc_html__( 'One row per departure. Rows without a start date are ignored, so clear the date to remove a row. Save to get more empty rows. Leave price empty to use the trip price. Status is worked out from Seats, Booked and Min. group: Guaranteed once Booked reaches Min. group, Sold out when Booked reaches Seats.', 'trekways' ) . '</p>';
-	echo '<table class="widefat striped" style="margin-top:8px"><thead><tr>';
-	foreach ( $cols as $c ) {
-		echo '<th>' . esc_html( $c[0] ) . '</th>';
-	}
-	echo '</tr></thead><tbody>';
-	foreach ( $rows as $i => $r ) {
-		echo '<tr>';
+
+	/* One table row. $i is a number for saved rows, or "__i__" for the template. */
+	$row_html = function ( $i, $r ) use ( $cols ) {
+		$h = '<tr>';
 		foreach ( $cols as $key => $c ) {
 			$val = isset( $r[ $key ] ) ? $r[ $key ] : '';
 			if ( 'number' === $c[1] && '' !== $val && 0 === (int) $val && 'booked' !== $key ) {
 				$val = '';
 			}
-			echo '<td><input type="' . esc_attr( $c[1] ) . '" name="trekways_fd[' . (int) $i . '][' . esc_attr( $key ) . ']" value="' . esc_attr( $val ) . '"' . ( 'number' === $c[1] ? ' min="0" style="width:90px"' : '' ) . '></td>';
+			$h .= '<td><input type="' . esc_attr( $c[1] ) . '" name="trekways_fd[' . esc_attr( $i ) . '][' . esc_attr( $key ) . ']" value="' . esc_attr( $val ) . '"' . ( 'number' === $c[1] ? ' min="0" style="width:90px"' : '' ) . '></td>';
 		}
-		echo '</tr>';
+
+		/* What this row shows on the site, worked out the same way as the homepage. */
+		$show = '';
+		if ( ! empty( $r['date'] ) ) {
+			$seats  = (int) $r['seats'];
+			$booked = (int) $r['booked'];
+			$min    = max( 1, (int) $r['min'] );
+			if ( $seats && $booked >= $seats ) {
+				$show = __( 'Sold out', 'trekways' );
+			} else {
+				$status = $booked >= $min ? __( 'Guaranteed', 'trekways' ) : __( 'Available', 'trekways' );
+				/* translators: 1: status, 2: seats left. */
+				$show = $seats ? sprintf( __( '%1$s, %2$d left', 'trekways' ), $status, $seats - $booked ) : $status;
+			}
+			if ( $r['date'] < current_time( 'Y-m-d' ) ) {
+				$show = __( 'Past, hidden', 'trekways' );
+			}
+		}
+		$h .= '<td class="tw-fd-show">' . esc_html( $show ) . '</td>';
+		$h .= '<td><button type="button" class="button-link tw-fd-del" aria-label="' . esc_attr__( 'Remove this departure', 'trekways' ) . '">' . esc_html__( 'Remove', 'trekways' ) . '</button></td>';
+		return $h . '</tr>';
+	};
+
+	echo '<p class="description">' . esc_html__( 'One row per departure. Total seats is the group size; Already booked is how many have booked so far. The site shows seats left (total minus booked). It marks a departure Guaranteed once Already booked reaches Min. group, and Sold out when it reaches Total seats. Leave Total seats empty for no limit, and Price empty to use the trip price.', 'trekways' ) . '</p>';
+	echo '<table class="widefat striped tw-fd-table" style="margin-top:8px"><thead><tr>';
+	foreach ( $cols as $c ) {
+		echo '<th>' . esc_html( $c[0] ) . '</th>';
+	}
+	echo '<th>' . esc_html__( 'On the site', 'trekways' ) . '</th><th></th></tr></thead><tbody>';
+	foreach ( $rows as $i => $r ) {
+		echo $row_html( $i, $r ); // phpcs:ignore -- escaped above.
 	}
 	echo '</tbody></table>';
+	echo '<p><button type="button" class="button tw-fd-add">' . esc_html__( 'Add departure', 'trekways' ) . '</button></p>';
+	echo '<template class="tw-fd-tpl">' . $row_html( '__i__', array() ) . '</template>'; // phpcs:ignore -- escaped above.
+	?>
+	<script>
+	( function () {
+		var box = document.getElementById( 'trekways_trip_departures' );
+		if ( ! box ) { return; }
+		var body = box.querySelector( '.tw-fd-table tbody' );
+		var tpl = box.querySelector( '.tw-fd-tpl' );
+		var next = body.rows.length + 1000;
+		box.querySelector( '.tw-fd-add' ).addEventListener( 'click', function () {
+			body.insertAdjacentHTML( 'beforeend', tpl.innerHTML.replace( /__i__/g, String( next++ ) ) );
+			body.lastElementChild.querySelector( 'input' ).focus();
+		} );
+		body.addEventListener( 'click', function ( e ) {
+			var b = e.target.closest( '.tw-fd-del' );
+			if ( ! b ) { return; }
+			var row = b.closest( 'tr' );
+			if ( body.rows.length > 1 ) {
+				row.remove();
+			} else {
+				Array.prototype.forEach.call( row.querySelectorAll( 'input' ), function ( inp ) { inp.value = ''; } );
+				row.querySelector( '.tw-fd-show' ).textContent = '';
+			}
+		} );
+	}() );
+	</script>
+	<?php
 }
 
 function trekways_fd_meta_save( $post_id ) {
