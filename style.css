@@ -6041,6 +6041,8 @@ p.tw-trips__eyebrow {
     --tw-gold-deep: #B9822A;
     --tw-ft-bg: #170B35;
     position: relative;
+    overflow-x: hidden;
+    overflow-x: clip;
     color: var(--tw-ice)
 }
 
@@ -6449,41 +6451,6 @@ p.tw-trips__eyebrow {
     outline-offset: 3px
 }
 
-@media (max-width: 1024px) {
-    .tw-ft__main {
-        grid-template-columns: 1fr 1fr
-    }
-    .tw-ft__brand {
-        grid-column: 1 / -1
-    }
-}
-
-@media (max-width: 760px) {
-    .tw-ft__news {
-        grid-template-columns: 1fr
-    }
-    .tw-ft__bar {
-        grid-template-columns: 1fr;
-        justify-items: center;
-        text-align: center
-    }
-    .tw-ft__social {
-        grid-column: auto;
-        order: -1
-    }
-    .tw-ft__legal {
-        grid-column: auto;
-        justify-self: center
-    }
-    .tw-ft__legal ul {
-        justify-content: center
-    }
-    .tw-ft__tiers {
-        width: 112vw;
-        margin-left: -6vw
-    }
-}
-
 .tw-ft__bar {
     display: grid;
     grid-template-columns: 1fr auto 1fr;
@@ -6582,4 +6549,39 @@ p.tw-trips__eyebrow {
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent
+}
+
+@media (max-width: 1024px) {
+    .tw-ft__main {
+        grid-template-columns: 1fr 1fr
+    }
+    .tw-ft__brand {
+        grid-column: 1 / -1
+    }
+}
+
+@media (max-width: 760px) {
+    .tw-ft__news {
+        grid-template-columns: 1fr
+    }
+    .tw-ft__bar {
+        grid-template-columns: 1fr;
+        justify-items: center;
+        text-align: center
+    }
+    .tw-ft__social {
+        grid-column: auto;
+        order: -1
+    }
+    .tw-ft__legal {
+        grid-column: auto;
+        justify-self: center
+    }
+    .tw-ft__legal ul {
+        justify-content: center
+    }
+    .tw-ft__tiers {
+        width: 112vw;
+        margin-left: -6vw
+    }
 }
