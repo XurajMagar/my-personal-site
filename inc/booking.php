@@ -26,6 +26,12 @@ function trekways_handle_booking() {
 		wp_die( esc_html__( 'Security check failed. Please go back and try again.', 'trekways' ) );
 	}
 
+	// Honeypot: real people never fill the hidden "website" field.
+	if ( ! empty( $_POST['tw_website'] ) ) {
+		wp_safe_redirect( home_url( '/' ) );
+		exit;
+	}
+
 	// 2. Collect + sanitise ----------------------------------------------
 	$trip_id    = absint( $_POST['trip_id'] ?? 0 );
 	$trip_name  = sanitize_text_field( $_POST['trip_name'] ?? '' );
@@ -35,12 +41,13 @@ function trekways_handle_booking() {
 	$country    = sanitize_text_field( $_POST['country'] ?? '' );
 	$travellers = absint( $_POST['travellers'] ?? 1 );
 	$dep_date   = sanitize_text_field( $_POST['departure_date'] ?? '' );
-	$type       = ( ( $_POST['booking_type'] ?? '' ) === 'departure' ) ? 'departure' : 'custom';
+	$type       = sanitize_key( $_POST['booking_type'] ?? '' );
+	$type       = in_array( $type, array( 'departure', 'custom', 'inquiry' ), true ) ? $type : 'custom';
 	$message    = sanitize_textarea_field( $_POST['message'] ?? '' );
 
 	// Minimal validation.
 	if ( ! $full_name || ! is_email( $email ) ) {
-		wp_safe_redirect( add_query_arg( 'booking', 'error', wp_get_referer() ?: home_url( '/' ) ) );
+		wp_safe_redirect( add_query_arg( 'booking', 'error', remove_query_arg( array( 'booking', 'ref' ), wp_get_referer() ?: home_url( '/' ) ) ) );
 		exit;
 	}
 
@@ -78,7 +85,8 @@ function trekways_handle_booking() {
 	// 4. Email the agency -------------------------------------------------
 	$admin_to   = get_option( 'admin_email' );
 	$site_name  = get_bloginfo( 'name' );
-	$type_label = $type === 'departure' ? 'JOIN GROUP DEPARTURE' : 'CUSTOM PRIVATE DATE';
+	$type_labels = array( 'departure' => 'JOIN GROUP DEPARTURE', 'custom' => 'CUSTOM PRIVATE DATE', 'inquiry' => 'QUICK INQUIRY' );
+	$type_label  = $type_labels[ $type ];
 
 	$admin_subject = sprintf( '[%s] Booking: %s [%s]', $type_label, $trip_name ?: 'Enquiry', $booking_ref );
 	$admin_body    = "NEW BOOKING REQUEST\n\n"
@@ -102,7 +110,8 @@ function trekways_handle_booking() {
 
 	// 5. Confirm to the customer -----------------------------------------
 	if ( is_email( $email ) ) {
-		$cust_subject = "Booking request received — {$trip_name} [{$booking_ref}]";
+		$cust_what    = 'inquiry' === $type ? 'Inquiry' : 'Booking request';
+		$cust_subject = "{$cust_what} received — {$trip_name} [{$booking_ref}]";
 		$cust_body    = "Hi {$full_name},\n\n"
 			. "Thank you for choosing {$site_name}. We have received your request and will reply within 24 hours.\n\n"
 			. "Your reference: {$booking_ref}\n"
@@ -114,8 +123,13 @@ function trekways_handle_booking() {
 	}
 
 	// 6. Redirect to a thank-you view ------------------------------------
-	$redirect = home_url( '/thank-you/' );
-	$redirect = add_query_arg( array( 'ref' => rawurlencode( $booking_ref ) ), $redirect );
+	// Uses the /thank-you/ page when it exists, else back to the trip page with a notice.
+	if ( get_page_by_path( 'thank-you' ) ) {
+		$redirect = add_query_arg( array( 'ref' => rawurlencode( $booking_ref ) ), home_url( '/thank-you/' ) );
+	} else {
+		$back     = remove_query_arg( array( 'booking', 'ref' ), wp_get_referer() ?: home_url( '/' ) );
+		$redirect = add_query_arg( array( 'booking' => 'sent', 'ref' => rawurlencode( $booking_ref ) ), $back );
+	}
 	wp_safe_redirect( $redirect );
 	exit;
 }
