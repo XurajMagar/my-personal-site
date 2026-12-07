@@ -62,6 +62,7 @@ require TREKWAYS_DIR . '/inc/cta-departures.php';
 require TREKWAYS_DIR . '/inc/footer.php';
 require TREKWAYS_DIR . '/inc/trip-details.php';
 require TREKWAYS_DIR . '/inc/trip-page.php';
+require TREKWAYS_DIR . '/inc/trip-pdf.php';
 
 /* 4. Flush rewrites on activation ------------------------------------- */
 function trekways_flush_rewrites() {

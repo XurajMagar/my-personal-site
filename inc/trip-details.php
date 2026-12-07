@@ -287,7 +287,7 @@ function trekways_trip_page_render( $post ) {
 						<button type="button" class="button twa-one__pick"><?php esc_html_e( 'Choose PDF', 'trekways' ); ?></button>
 						<button type="button" class="button-link twa-one__clear"<?php echo $pdf ? '' : ' hidden'; ?>><?php esc_html_e( 'Remove', 'trekways' ); ?></button>
 					</div>
-					<p class="description"><?php esc_html_e( 'Empty hides the button.', 'trekways' ); ?></p>
+					<p class="description"><?php esc_html_e( 'Optional. Empty: the site builds a PDF itself from the overview, itinerary and what is included (no dates or prices), and rebuilds it every time you update the trip.', 'trekways' ); ?></p>
 				</div>
 			</div>
 			<div id="twa-focal" hidden></div>

@@ -123,3 +123,31 @@ function trekways_trip_rewrite_rule() {
 	add_rewrite_rule( '^([^/]+)/?$', 'index.php?trip=$matches[1]', 'bottom' );
 }
 add_action( 'init', 'trekways_trip_rewrite_rule' );
+/**
+ * Resolve /{slug}/ to a trip when no page or post owns that slug.
+ * Without this, the "Post name" permalink setting sends /{slug}/ to the
+ * blog-post rule first, finds no post, and shows "Nothing found".
+ * Works with any permalink setting.
+ */
+function trekways_trip_request( $qv ) {
+	if ( is_admin() || ! empty( $qv['post_type'] ) ) {
+		return $qv;
+	}
+	$keys = array_keys( array_filter( $qv, 'strlen' ) );
+	if ( array_diff( $keys, array( 'name', 'pagename', 'page' ) ) ) {
+		return $qv; // Some other query (category, feed, search...): leave it alone.
+	}
+	$slug = ! empty( $qv['pagename'] ) ? $qv['pagename'] : ( $qv['name'] ?? '' );
+	if ( ! $slug || false !== strpos( $slug, '/' ) ) {
+		return $qv;
+	}
+	if ( get_page_by_path( $slug, OBJECT, array( 'page', 'post' ) ) ) {
+		return $qv; // A real page or post with this slug wins.
+	}
+	$trip = get_page_by_path( $slug, OBJECT, 'trip' );
+	if ( $trip && 'publish' === $trip->post_status ) {
+		return array( 'post_type' => 'trip', 'name' => $slug, 'trip' => $slug );
+	}
+	return $qv;
+}
+add_filter( 'request', 'trekways_trip_request' );

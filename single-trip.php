@@ -78,7 +78,7 @@ while ( have_posts() ) :
 
 	<div class="tw-wrap">
 		<?php if ( $g_count ) : ?>
-		<section class="tw-sg" aria-label="<?php esc_attr_e( 'Trip photos', 'trekways' ); ?>" style="--n:<?php echo (int) min( 5, $g_count ); ?>">
+		<section class="tw-sg<?php echo 1 === $g_count ? ' tw-sg--one' : ''; ?>" aria-label="<?php esc_attr_e( 'Trip photos', 'trekways' ); ?>" style="--n:<?php echo (int) min( 5, $g_count ); ?>">
 			<ul class="tw-sg__row" id="tw-sg">
 				<?php
 				foreach ( $gallery as $i => $gid ) :
@@ -186,13 +186,15 @@ while ( have_posts() ) :
 						<?php endforeach; ?>
 					</ul>
 				<?php endif; ?>
+				    <?php if ( $hls ) : ?>
+                        <div class="tw-hlbox">
+                            <h3><?php esc_html_e( 'Highlights', 'trekways' ); ?></h3>
+                            <ul class="tw-hl">
+                                <?php foreach ( $hls as $h ) : ?><li><?php echo esc_html( $h ); ?></li><?php endforeach; ?>
+                            </ul>
+                        </div>
+				    <?php endif; ?>
 				<div class="tw-prose"><?php the_content(); ?></div>
-				<?php if ( $hls ) : ?>
-					<h3><?php esc_html_e( 'Highlights', 'trekways' ); ?></h3>
-					<ul class="tw-hl">
-						<?php foreach ( $hls as $h ) : ?><li><?php echo esc_html( $h ); ?></li><?php endforeach; ?>
-					</ul>
-				<?php endif; ?>
 			</section>
 
 			<?php /* ============ Itinerary ============ */ ?>
@@ -422,9 +424,7 @@ while ( have_posts() ) :
 				<?php endif; ?>
 				<div class="tw-price__more">
 					<a href="#" data-inq><?php echo trekways_trip_icon( 'edit' ); // phpcs:ignore ?><?php esc_html_e( 'Customize trip', 'trekways' ); ?></a>
-					<?php if ( $pdf && wp_get_attachment_url( $pdf ) ) : ?>
-						<a href="<?php echo esc_url( wp_get_attachment_url( $pdf ) ); ?>" target="_blank" rel="noopener" download><?php echo trekways_trip_icon( 'down' ); // phpcs:ignore ?><?php esc_html_e( 'Download PDF', 'trekways' ); ?></a>
-					<?php endif; ?>
+										<a href="<?php echo esc_url( trekways_trip_pdf_url( $tid ) ); ?>" rel="nofollow" download><?php echo trekways_trip_icon( 'down' ); // phpcs:ignore ?><?php esc_html_e( 'Download PDF', 'trekways' ); ?></a>
 				</div>
 			</div>
 
