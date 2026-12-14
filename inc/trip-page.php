@@ -54,6 +54,7 @@ function trekways_trip_icon( $name ) {
 		'pin'    => '<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
 		'boot'   => '<path d="M7 3h5v8l6 3a3 3 0 0 1 2 3v2H4V8z"/><path d="M4 15h16"/>',
 		'walk'   => '<circle cx="13" cy="4" r="2"/><path d="m9 21 2-6 3 3v3M7 12l3-4 4 1 2 3h3M10 8l-1 5"/>',
+		'route'  => '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7"/>',
 		'permit' => '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
 		'check'  => '<path d="M5 12.5l4.5 4.5L19 7"/>',
 		'chev'   => '<path d="M6 9l6 6 6-6"/>',

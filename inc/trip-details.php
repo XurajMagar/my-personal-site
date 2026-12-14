@@ -40,6 +40,7 @@ function trekways_trip_fact_fields() {
 		'_trip_start_end'     => array( __( 'Start / end', 'trekways' ), 'Kathmandu' ),
 		'_trip_activity'      => array( __( 'Activity', 'trekways' ), 'Trekking, sightseeing' ),
 		'_trip_permits'       => array( __( 'Permits', 'trekways' ), 'National park, local area' ),
+		'_trip_distance'      => array( __( 'Distance', 'trekways' ), '120 km' ),
 	);
 }
 
@@ -252,6 +253,8 @@ function trekways_trip_page_render( $post ) {
 			<button type="button" class="on" data-tab="photos"><?php esc_html_e( 'Photos', 'trekways' ); ?></button>
 			<button type="button" data-tab="overview"><?php esc_html_e( 'Overview', 'trekways' ); ?></button>
 			<button type="button" data-tab="itinerary"><?php esc_html_e( 'Itinerary', 'trekways' ); ?> <span class="twa-count" id="twa-daycount"><?php echo (int) count( $days ); ?></span></button>
+			<button type="button" data-tab="gtk"><?php esc_html_e( 'Good to know', 'trekways' ); ?></button>
+			<button type="button" data-tab="reviews"><?php esc_html_e( 'Reviews', 'trekways' ); ?> <span class="twa-count" id="twa-rvcount"><?php echo (int) count( trekways_trip_list( $id, '_trip_reviews' ) ); ?></span></button>
 			<button type="button" data-tab="prices"><?php esc_html_e( 'Group prices', 'trekways' ); ?></button>
 			<button type="button" data-tab="faq"><?php esc_html_e( 'FAQ', 'trekways' ); ?></button>
 		</div>
@@ -355,6 +358,8 @@ function trekways_trip_page_render( $post ) {
 			<p><button type="button" class="button" id="twa-faq-add"><?php esc_html_e( '+ Add question', 'trekways' ); ?></button></p>
 			<script type="text/html" id="tmpl-twa-faq"><div class="twa-q"><span class="twa-grip" aria-hidden="true"></span><div><input type="text" name="tw_faq[q][]" placeholder="<?php esc_attr_e( 'Question', 'trekways' ); ?>"><textarea name="tw_faq[a][]" rows="3" placeholder="<?php esc_attr_e( 'Answer', 'trekways' ); ?>"></textarea></div><button type="button" class="button-link twa-del"><?php esc_html_e( 'Remove', 'trekways' ); ?></button></div></script>
 		</div>
+
+		<?php do_action( 'trekways_trip_page_panels', $post ); ?>
 	</div>
 	<?php
 }
@@ -489,6 +494,7 @@ function trekways_trip_admin_assets( $hook ) {
 		return;
 	}
 	wp_enqueue_media();
+	wp_enqueue_editor();
 	wp_enqueue_style( 'trekways-trip-admin', TREKWAYS_URI . '/css/trip-admin.css', array(), filemtime( TREKWAYS_DIR . '/css/trip-admin.css' ) );
 	wp_enqueue_script( 'trekways-trip-admin', TREKWAYS_URI . '/js/trip-admin.js', array( 'jquery', 'jquery-ui-sortable' ), filemtime( TREKWAYS_DIR . '/js/trip-admin.js' ), true );
 	wp_localize_script( 'trekways-trip-admin', 'twaL10n', array(
@@ -507,6 +513,11 @@ function trekways_trip_admin_assets( $hook ) {
 		'focal'    => __( 'Click to set the focal point', 'trekways' ),
 		'remove'   => __( 'Remove photo', 'trekways' ),
 		'caption'  => __( 'Caption (optional)', 'trekways' ),
+		'newTopic' => __( 'New topic', 'trekways' ),
+		'confirmT' => __( 'Remove this topic?', 'trekways' ),
+		'pickPh'   => __( 'Choose a photo', 'trekways' ),
+		'photoOpt' => __( 'Photo (optional)', 'trekways' ),
+		'copied'   => __( 'topics added. Review them, then click Update.', 'trekways' ),
 	) );
 }
 add_action( 'admin_enqueue_scripts', 'trekways_trip_admin_assets' );

@@ -362,3 +362,131 @@
     });
     all();
 }());
+
+/* =====================================================================
+   Good to know topics + Reviews (tabs in the Trip page box).
+   ===================================================================== */
+(function($) {
+    'use strict';
+    var L = window.twaL10n || {};
+    var $gks = $('#twa-gks'),
+        $rvs = $('#twa-rvs');
+    if (!$gks.length && !$rvs.length) { return; }
+    var uid = 0;
+    var key = function(p) { uid += 1; return p + Date.now().toString(36) + uid; };
+    var changed = function() { $('#twa').find('input').first().trigger('change'); };
+
+    /* ---------- Good to know ---------- */
+    var edSettings = {
+        tinymce: {
+            wpautop: true,
+            toolbar1: 'formatselect,bold,italic,bullist,numlist,link,unlink,undo,redo',
+            block_formats: 'Paragraph=p;Sub-heading=h4',
+            height: 220
+        },
+        quicktags: { buttons: 'strong,em,ul,ol,li,link' },
+        mediaButtons: false
+    };
+
+    function edId($row) { return $row.find('.twa-gk__ed').attr('id'); }
+
+    function edOn($row) {
+        var id = edId($row);
+        if ($row.data('ed') || !window.wp || !wp.editor || !wp.editor.initialize) { return; }
+        wp.editor.initialize(id, edSettings);
+        $row.data('ed', true);
+    }
+
+    function edOff($row) {
+        var id = edId($row);
+        if (!$row.data('ed')) { return; }
+        if (window.tinymce && tinymce.get(id)) { tinymce.get(id).save(); }
+        wp.editor.remove(id);
+        $row.data('ed', false);
+    }
+
+    function addTopic(t, h, open) {
+        var html = $('#tmpl-twa-gk').html().replace(/__K__/g, key('n'));
+        var $row = $(html).appendTo($gks);
+        if (t) { $row.find('.twa-gk__in').val(t);
+            $row.find('.twa-gk__t').text(t); }
+        if (h) { $row.find('.twa-gk__ed').val(h); }
+        if (!open) { $row.removeClass('is-open').find('.twa-gk__tog').text(L.edit || 'Edit'); } else { edOn($row); }
+        return $row;
+    }
+    $gks.children('.twa-gk.is-open').each(function() { edOn($(this)); });
+    $('#twa-gk-add').on('click', function() { var $r = addTopic('', '', true);
+        $r.find('.twa-gk__in').trigger('focus');
+        changed(); });
+    $gks.on('click', '.twa-gk__tog, .twa-gk__t', function() {
+        var $row = $(this).closest('.twa-gk').toggleClass('is-open');
+        $row.find('.twa-gk__tog').text($row.hasClass('is-open') ? (L.close || 'Close') : (L.edit || 'Edit'));
+        if ($row.hasClass('is-open')) { edOn($row); }
+    });
+    $gks.on('input', '.twa-gk__in', function() { $(this).closest('.twa-gk').find('.twa-gk__t').text(this.value || L.newTopic || ''); });
+    $gks.on('click', '.twa-gk__h .twa-del', function() {
+        var $row = $(this).closest('.twa-gk');
+        if (!window.confirm(L.confirmT || 'Remove?')) { return; }
+        edOff($row);
+        $row.remove();
+        changed();
+    });
+    $gks.on('click', '.twa-up, .twa-down', function() {
+        var $row = $(this).closest('.twa-gk'),
+            up = $(this).hasClass('twa-up');
+        var $to = up ? $row.prev('.twa-gk') : $row.next('.twa-gk');
+        if (!$to.length) { return; }
+        var was = $row.data('ed');
+        edOff($row);
+        if (up) { $row.insertBefore($to); } else { $row.insertAfter($to); }
+        if (was) { edOn($row); }
+        changed();
+    });
+    $('#twa-gk-copy').on('click', function() {
+        var trip = $('#twa-gk-src').val(),
+            $b = $(this);
+        if (!trip) { $('#twa-gk-src').trigger('focus'); return; }
+        $b.prop('disabled', true);
+        $.post(window.ajaxurl, { action: 'trekways_gtk_copy', nonce: $b.data('nonce'), trip: trip }).done(function(r) {
+            if (r && r.success && r.data) {
+                r.data.forEach(function(s) { addTopic(s.t, s.h, false); });
+                window.alert(r.data.length + ' ' + (L.copied || ''));
+                changed();
+            }
+        }).always(function() { $b.prop('disabled', false); });
+    });
+    $('#post').on('submit', function() { if (window.tinymce) { tinymce.triggerSave(); } });
+
+    /* ---------- Reviews ---------- */
+    function rvCount() { $('#twa-rvcount').text($rvs.children('.twa-rv').length); }
+    $('#twa-rv-add').on('click', function() {
+        var $r = $($('#tmpl-twa-rv').html().replace(/__K__/g, key('n'))).appendTo($rvs);
+        $r.find('input[type=text]').first().trigger('focus');
+        rvCount();
+        changed();
+    });
+    $rvs.on('click', '.twa-rv > .twa-del', function() { $(this).closest('.twa-rv').remove();
+        rvCount();
+        changed(); });
+    $rvs.on('click', '.twa-rv__pick', function() {
+        var $w = $(this).closest('.twa-rv__ph');
+        var frame = wp.media({ title: L.pickPh || 'Choose a photo', button: { text: L.use || 'Use this' }, library: { type: 'image' }, multiple: false });
+        frame.on('select', function() {
+            var a = frame.state().get('selection').first().toJSON();
+            var src = (a.sizes && a.sizes.thumbnail) ? a.sizes.thumbnail.url : a.url;
+            $w.find('input').val(a.id);
+            $w.find('.twa-rv__pick').html('<img src="' + src + '" alt="">');
+            $w.find('.twa-rv__clear').prop('hidden', false);
+            changed();
+        });
+        frame.open();
+    });
+    $rvs.on('click', '.twa-rv__clear', function() {
+        var $w = $(this).closest('.twa-rv__ph');
+        $w.find('input').val(0);
+        $w.find('.twa-rv__pick').text(L.photoOpt || 'Photo');
+        this.hidden = true;
+        changed();
+    });
+    if ($.fn.sortable) { $rvs.sortable({ items: '> .twa-rv', handle: '.twa-grip', placeholder: 'twa-day-ph', axis: 'y', update: changed }); }
+}(jQuery));

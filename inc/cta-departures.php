@@ -17,6 +17,10 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
  * Stored as one array in _trip_departures:
  *   array( array( date, price, was, seats, booked, min ), ... )
  * ------------------------------------------------------------- */
+function trekways_fd_meta_box() {
+	add_meta_box( 'trekways_trip_departures', __( 'Fixed departures', 'trekways' ), 'trekways_fd_meta_box_render', 'trip', 'normal', 'high' );
+}
+add_action( 'add_meta_boxes', 'trekways_fd_meta_box' );
 
 function trekways_fd_meta_box_render( $post ) {
 	wp_nonce_field( 'trekways_save_departures', 'trekways_fd_nonce' );

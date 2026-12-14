@@ -206,6 +206,7 @@ function trekways_trip_pdf_html( $post ) {
 	$hls    = trekways_trip_lines( $id, '_trip_highlights' );
 	$cover  = trekways_trip_pdf_cover( $id );
 	$map    = trekways_trip_pdf_map( $id );
+	$gtk    = trekways_trip_list( $id, '_trip_gtk' );
 	$start  = $m( '_trip_start_end' );
 	$fonts  = TREKWAYS_DIR . '/fonts/pdf/';
 
@@ -226,6 +227,7 @@ function trekways_trip_pdf_html( $post ) {
 		__( 'Start / end', 'trekways' )     => $start,
 		__( 'Activity', 'trekways' )        => $m( '_trip_activity' ),
 		__( 'Permits', 'trekways' )         => $m( '_trip_permits' ),
+		__( 'Distance', 'trekways' )        => $m( '_trip_distance' ),
 	);
 	$facts = array_filter( $facts, 'strlen' );
 
@@ -288,6 +290,12 @@ td.dn { width: 58px; }
 .yes li:before { background: #1f9d67; } .no li:before { background: #e07a6c; }
 .map { page-break-inside: avoid; }
 .map img { display: block; max-width: 100%; max-height: 640px; width: auto; height: auto; margin: 0 auto; border: 1px solid #e6e1f3; }
+.gk h3 { margin: 16px 0 6px; font-size: 11pt; color: #2F195F; page-break-after: avoid; }
+.gk h4 { margin: 10px 0 4px; font-size: 8.5pt; letter-spacing: .8px; text-transform: uppercase; color: #8B6FE8; page-break-after: avoid; }
+.gk p { font-size: 9.5pt; }
+.gk ul { margin: 0 0 8px; padding: 0; list-style: none; }
+.gk li { margin: 0 0 3px; padding-left: 16px; position: relative; font-size: 9.5pt; page-break-inside: avoid; }
+.gk li:before { content: ""; position: absolute; left: 0; top: 12px; width: 7px; height: 7px; border: 1px solid #b9aef0; }
 .contact { margin-top: 26px; padding: 18px 20px; background: #2F195F; color: #fff; page-break-inside: avoid; }
 .contact .t { font-family: 'bricolage'; font-weight: bold; font-size: 14pt; margin: 0 0 4px; }
 .contact p { color: #d9d0f5; font-size: 9.5pt; }
@@ -405,6 +413,16 @@ td.dn { width: 58px; }
 			<h2><i></i><?php esc_html_e( "What's included", 'trekways' ); ?></h2>
 			<?php if ( $inc ) : ?><div class="incs yes"><h3><?php esc_html_e( 'Included', 'trekways' ); ?></h3><ul><?php foreach ( $inc as $x ) : ?><li><?php echo esc_html( $x ); ?></li><?php endforeach; ?></ul></div><?php endif; ?>
 			<?php if ( $exc ) : ?><div class="incs no"><h3><?php esc_html_e( 'Not included', 'trekways' ); ?></h3><ul><?php foreach ( $exc as $x ) : ?><li><?php echo esc_html( $x ); ?></li><?php endforeach; ?></ul></div><?php endif; ?>
+		<?php endif; ?>
+
+		<?php if ( $gtk ) : ?>
+			<h2><i></i><?php esc_html_e( 'Good to know', 'trekways' ); ?></h2>
+			<?php foreach ( $gtk as $g ) : ?>
+				<div class="gk">
+					<h3><?php echo esc_html( $g['t'] ); ?></h3>
+					<?php echo wp_kses( wpautop( $g['h'] ), array( 'p' => array(), 'br' => array(), 'strong' => array(), 'em' => array(), 'ul' => array(), 'ol' => array(), 'li' => array(), 'h3' => array(), 'h4' => array() ) ); ?>
+				</div>
+			<?php endforeach; ?>
 		<?php endif; ?>
 
 		<div class="contact">

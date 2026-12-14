@@ -61,8 +61,13 @@ require TREKWAYS_DIR . '/inc/reviews-section.php';
 require TREKWAYS_DIR . '/inc/cta-departures.php';
 require TREKWAYS_DIR . '/inc/footer.php';
 require TREKWAYS_DIR . '/inc/trip-details.php';
+require TREKWAYS_DIR . '/inc/trip-extras.php';
 require TREKWAYS_DIR . '/inc/trip-page.php';
 require TREKWAYS_DIR . '/inc/trip-pdf.php';
+require TREKWAYS_DIR . '/inc/trip-schema.php';
+if ( is_admin() || wp_doing_ajax() ) {
+	require TREKWAYS_DIR . '/inc/trip-import.php'; // One-time migration tool: remove after launch.
+}
 
 /* 4. Flush rewrites on activation ------------------------------------- */
 function trekways_flush_rewrites() {

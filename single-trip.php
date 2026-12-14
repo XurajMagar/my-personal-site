@@ -23,6 +23,8 @@ while ( have_posts() ) :
 	$it       = trekways_trip_list( $tid, '_trip_itinerary' );
 	$tiers    = trekways_trip_list( $tid, '_trip_tiers' );
 	$faq      = trekways_trip_list( $tid, '_trip_faq' );
+	$gtk      = trekways_trip_list( $tid, '_trip_gtk' );
+	$reviews  = trekways_trip_list( $tid, '_trip_reviews' );
 	$deps     = trekways_trip_departures( $tid );
 	$inc      = trekways_trip_lines( $tid, '_trip_includes' );
 	$exc      = trekways_trip_lines( $tid, '_trip_excludes' );
@@ -49,9 +51,15 @@ while ( have_posts() ) :
 	if ( $inc || $exc ) {
 		$secs['includes'] = __( 'Includes', 'trekways' );
 	}
+	if ( $gtk ) {
+		$secs['good'] = __( 'Good to know', 'trekways' );
+	}
 	$secs['dates'] = __( 'Dates & prices', 'trekways' );
 	if ( $map ) {
 		$secs['route'] = __( 'Route map', 'trekways' );
+	}
+	if ( $reviews ) {
+		$secs['reviews'] = __( 'Reviews', 'trekways' );
 	}
 	if ( $faq ) {
 		$secs['faq'] = __( 'FAQ', 'trekways' );
@@ -91,7 +99,7 @@ while ( have_posts() ) :
 							<?php
 							echo trekways_focal_img( $gid, 'large', array( // phpcs:ignore -- core-escaped.
 								'alt'      => $alt ? $alt : $cap,
-								'sizes'    => '(max-width: 760px) 42vw, 22vw',
+								'sizes'    => 1 === $g_count ? '100vw' : '(max-width: 760px) 42vw, ' . (int) ceil( 100 / min( 5, $g_count ) ) . 'vw',
 								'loading'  => $i < 5 ? 'eager' : 'lazy',
 								'decoding' => 'async',
 							) );
@@ -171,7 +179,7 @@ while ( have_posts() ) :
 					array( 'group', __( 'Group size', 'trekways' ), esc_html( trekways_meta( $tid, '_trip_group_size' ) ) ),
 					array( 'sun', __( 'Best season', 'trekways' ), esc_html( trekways_meta( $tid, '_trip_season' ) ) ),
 				);
-				$fmap = array( '_trip_walking' => 'walk', '_trip_accommodation' => 'bed', '_trip_meals' => 'meal', '_trip_transport' => 'plane', '_trip_start_end' => 'pin', '_trip_activity' => 'boot', '_trip_permits' => 'permit' );
+				$fmap = array( '_trip_walking' => 'walk', '_trip_accommodation' => 'bed', '_trip_meals' => 'meal', '_trip_transport' => 'plane', '_trip_start_end' => 'pin', '_trip_activity' => 'boot', '_trip_permits' => 'permit', '_trip_distance' => 'route' );
 				foreach ( trekways_trip_fact_fields() as $fk => $fd ) {
 					$facts[] = array( $fmap[ $fk ], $fd[0], esc_html( trekways_meta( $tid, $fk ) ) );
 				}
@@ -186,14 +194,14 @@ while ( have_posts() ) :
 						<?php endforeach; ?>
 					</ul>
 				<?php endif; ?>
-				    <?php if ( $hls ) : ?>
-                        <div class="tw-hlbox">
-                            <h3><?php esc_html_e( 'Highlights', 'trekways' ); ?></h3>
-                            <ul class="tw-hl">
-                                <?php foreach ( $hls as $h ) : ?><li><?php echo esc_html( $h ); ?></li><?php endforeach; ?>
-                            </ul>
-                        </div>
-				    <?php endif; ?>
+				<?php if ( $hls ) : ?>
+					<div class="tw-hlbox">
+						<h3><?php esc_html_e( 'Highlights', 'trekways' ); ?></h3>
+						<ul class="tw-hl">
+							<?php foreach ( $hls as $h ) : ?><li><?php echo esc_html( $h ); ?></li><?php endforeach; ?>
+						</ul>
+					</div>
+				<?php endif; ?>
 				<div class="tw-prose"><?php the_content(); ?></div>
 			</section>
 
@@ -280,6 +288,28 @@ while ( have_posts() ) :
 			</section>
 			<?php endif; ?>
 
+			<?php /* ============ Good to know ============ */ ?>
+			<?php if ( $gtk ) : ?>
+			<section class="tw-ts" id="tw-good">
+				<h2><?php esc_html_e( 'Good to know', 'trekways' ); ?></h2>
+				<div class="tw-gk">
+					<div class="tw-gk__nav" role="tablist" aria-label="<?php esc_attr_e( 'Good to know topics', 'trekways' ); ?>">
+						<?php foreach ( array_values( $gtk ) as $gi => $g ) : ?>
+							<button type="button" role="tab" id="tw-gk-t<?php echo (int) $gi; ?>" aria-controls="tw-gk-p<?php echo (int) $gi; ?>" aria-selected="<?php echo 0 === $gi ? 'true' : 'false'; ?>"<?php echo 0 === $gi ? '' : ' tabindex="-1"'; ?>><?php echo esc_html( $g['t'] ); ?></button>
+						<?php endforeach; ?>
+					</div>
+					<div class="tw-gk__panels">
+						<?php foreach ( array_values( $gtk ) as $gi => $g ) : ?>
+							<details class="tw-gk__p" id="tw-gk-p<?php echo (int) $gi; ?>" role="tabpanel" aria-labelledby="tw-gk-t<?php echo (int) $gi; ?>"<?php echo 0 === $gi ? ' open' : ''; ?>>
+								<summary><?php echo esc_html( $g['t'] ); ?></summary>
+								<div class="tw-gk__body"><?php echo wp_kses_post( wpautop( $g['h'] ) ); ?></div>
+							</details>
+						<?php endforeach; ?>
+					</div>
+				</div>
+			</section>
+			<?php endif; ?>
+
 			<?php /* ============ Dates ============ */ ?>
 			<section class="tw-ts" id="tw-dates">
 				<h2><?php esc_html_e( 'Dates & availability', 'trekways' ); ?></h2>
@@ -343,6 +373,54 @@ while ( have_posts() ) :
 				<button type="button" class="tw-map" data-full="<?php echo esc_url( wp_get_attachment_image_url( $map, 'full' ) ); ?>" data-cap="<?php /* translators: %s: trip title */ echo esc_attr( sprintf( __( '%s route map', 'trekways' ), $title ) ); ?>" aria-label="<?php esc_attr_e( 'Open the route map full size', 'trekways' ); ?>">
 					<?php echo wp_get_attachment_image( $map, 'large', false, array( 'loading' => 'lazy', 'alt' => sprintf( /* translators: %s: trip title */ __( '%s route map', 'trekways' ), $title ) ) ); ?>
 				</button>
+			</section>
+			<?php endif; ?>
+
+			<?php /* ============ Reviews ============ */ ?>
+			<?php if ( $reviews ) : ?>
+			<section class="tw-ts" id="tw-reviews">
+				<div class="tw-rv__top">
+					<div>
+						<h2><?php esc_html_e( 'Traveller reviews', 'trekways' ); ?></h2>
+						<p class="tw-lead">
+							<?php
+							/* translators: %d: number of reviews */
+							echo esc_html( sprintf( _n( '%d review from someone who did this trip with us.', '%d reviews from people who did this trip with us.', count( $reviews ), 'trekways' ), count( $reviews ) ) );
+							?>
+						</p>
+					</div>
+					<?php
+					$rv_score = trekways_reviews_mod( 'score' );
+					$rv_url   = trekways_reviews_mod( 'listing_url' );
+					if ( $rv_score ) :
+						?>
+						<div class="tw-rv__ta"><span><b><?php echo esc_html( $rv_score ); ?></b> <?php echo trekways_reviews_bubbles( $rv_score ); // phpcs:ignore -- escaped inside. ?> <?php echo esc_html( get_bloginfo( 'name' ) . ' ' . __( 'on Tripadvisor', 'trekways' ) ); ?></span><?php if ( $rv_url ) : ?><a href="<?php echo esc_url( $rv_url ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Read all reviews', 'trekways' ); ?></a><?php endif; ?></div>
+					<?php endif; ?>
+				</div>
+				<div class="tw-rvs" id="tw-rvs">
+					<?php
+					foreach ( array_values( $reviews ) as $ri => $r ) :
+						$r_meta = array_filter( array( $r['country'], trekways_review_month( $r['month'] ) ) );
+						?>
+						<article class="tw-rv"<?php echo $ri >= 4 ? ' hidden' : ''; ?>>
+							<header>
+								<?php if ( (int) $r['photo'] && wp_get_attachment_image_url( (int) $r['photo'], 'thumbnail' ) ) : ?>
+									<?php echo wp_get_attachment_image( (int) $r['photo'], 'thumbnail', false, array( 'class' => 'tw-rv__av', 'alt' => '', 'loading' => 'lazy' ) ); ?>
+								<?php else : ?>
+									<span class="tw-rv__av" aria-hidden="true"><?php echo esc_html( trekways_review_initials( $r['name'] ) ); ?></span>
+								<?php endif; ?>
+								<div><b><?php echo esc_html( $r['name'] ); ?></b><?php if ( $r_meta ) : ?><small><?php echo esc_html( implode( ' / ', $r_meta ) ); ?></small><?php endif; ?></div>
+								<?php if ( (int) $r['rating'] ) : ?><span class="tw-rv__stars" role="img" aria-label="<?php echo esc_attr( sprintf( /* translators: %d: rating */ __( 'Rated %d out of 5', 'trekways' ), (int) $r['rating'] ) ); ?>"><?php echo str_repeat( '<i class="on"></i>', (int) $r['rating'] ) . str_repeat( '<i></i>', 5 - (int) $r['rating'] ); // phpcs:ignore -- static markup. ?></span><?php endif; ?>
+							</header>
+							<?php if ( mb_strlen( $r['title'] ) > 4 ) : ?><h3><?php echo esc_html( $r['title'] ); ?></h3><?php endif; ?>
+							<p class="tw-rv__t"><?php echo esc_html( $r['text'] ); ?></p>
+							<button type="button" class="tw-rv__more" data-more="<?php esc_attr_e( 'Read more', 'trekways' ); ?>" data-less="<?php esc_attr_e( 'Show less', 'trekways' ); ?>"><?php esc_html_e( 'Read more', 'trekways' ); ?></button>
+						</article>
+					<?php endforeach; ?>
+				</div>
+				<?php if ( count( $reviews ) > 4 ) : ?>
+					<button type="button" class="tw-rv__all" id="tw-rv-all"><?php /* translators: %d: reviews */ echo esc_html( sprintf( __( 'Show all %d reviews', 'trekways' ), count( $reviews ) ) ); ?></button>
+				<?php endif; ?>
 			</section>
 			<?php endif; ?>
 
@@ -424,7 +502,7 @@ while ( have_posts() ) :
 				<?php endif; ?>
 				<div class="tw-price__more">
 					<a href="#" data-inq><?php echo trekways_trip_icon( 'edit' ); // phpcs:ignore ?><?php esc_html_e( 'Customize trip', 'trekways' ); ?></a>
-										<a href="<?php echo esc_url( trekways_trip_pdf_url( $tid ) ); ?>" rel="nofollow" download><?php echo trekways_trip_icon( 'down' ); // phpcs:ignore ?><?php esc_html_e( 'Download PDF', 'trekways' ); ?></a>
+					<a href="<?php echo esc_url( trekways_trip_pdf_url( $tid ) ); ?>" rel="nofollow" download><?php echo trekways_trip_icon( 'down' ); // phpcs:ignore ?><?php esc_html_e( 'Download PDF', 'trekways' ); ?></a>
 				</div>
 			</div>
 
